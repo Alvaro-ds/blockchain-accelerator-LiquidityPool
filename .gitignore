@@ -1,0 +1,31 @@
+# Foundry build artifacts
+cache/
+out/
+
+# Broadcast and script outputs
+broadcast/
+
+# Dependency installs managed locally
+dependencies/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Logs
+*.log
+
+# Coverage and reports
+coverage/
+lcov.info
+
+# Misc
+*.tmp
+*.temp
