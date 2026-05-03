@@ -1,51 +1,43 @@
-# SwapApp
+# LiquidityPool (SwapApp)
 
-SwapApp is a minimal Solidity application that swaps ERC-20 tokens through a Uniswap V2-compatible router on Arbitrum.
+A minimal Solidity application that swaps ERC-20 tokens and manages liquidity through a Uniswap V2-compatible router on Arbitrum.
 
-The project is built with Foundry and focuses on a real mainnet-fork testing workflow instead of mocked liquidity or fake token contracts.
+Built with Foundry and tested against a real Arbitrum mainnet fork — no mocked liquidity, prices, or token balances.
 
 ## Overview
 
-The core contract is [`src/SwapApp.sol`](src/SwapApp.sol). It:
+The core contract is [`src/SwapApp.sol`](src/SwapApp.sol). It exposes three operations:
 
-- receives `tokenIn` from the caller,
-- approves the router,
-- executes `swapExactTokensForTokens`,
-- sends the output tokens directly back to the caller,
-- emits a `SwapTokens` event with the swap details.
+- **`swapTokens`** — pulls `tokenIn` from the caller, approves the router and executes `swapExactTokensForTokens`, sending the output to the recipient and emitting `SwapTokens`.
+- **`addLiquidity`** — pulls `USDT` from the caller, swaps half of it for `DAI` via `swapTokens`, and deposits both sides into the `USDT/DAI` pool. Emits `AddLiquidity` with the LP amount minted.
+- **`removeLiquidity`** — resolves the `USDT/DAI` pair via the Uniswap factory, approves the router for the LP balance held by the contract, and burns it back into the underlying tokens.
 
-The integration test is in [`test/SwapApp.t.sol`](test/SwapApp.t.sol).
+The integration tests live in [`test/SwapApp.t.sol`](test/SwapApp.t.sol).
 
 ## Real Arbitrum Fork Testing
 
-This swap flow was tested by forking the real Arbitrum network with a live RPC endpoint and using real protocol/token addresses.
+The suite forks Arbitrum One with a live RPC endpoint and uses real protocol/token addresses:
 
-That means the test does not rely on mocks for liquidity, pricing, or token balances. Instead, it interacts against a fork of Arbitrum One using:
-
-- real RPC access to Arbitrum,
-- the real Uniswap V2-compatible router address used in the test,
-- the real Arbitrum stablecoin addresses for `USDT` and `DAI`,
-- a real Arbitrum account that already holds `USDT` on mainnet state.
-
-Addresses currently used in the test:
-
-- `Router`: `0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24`
+- `Router (Uniswap V2)`: `0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24`
+- `Factory (Uniswap V2)`: `0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9`
 - `USDT`: `0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9`
 - `DAI`: `0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1`
 - `USDT holder impersonated in the fork`: `0xF977814e90dA44bFA03b6295A0616a897441aceC`
 
-Because the test runs on a forked real network state, swap execution is much closer to production conditions than a local mock-only setup.
+Because execution runs against forked mainnet state, swaps and liquidity operations behave very close to production conditions.
 
 ## Project Structure
 
-- `src/SwapApp.sol`: main swap contract
-- `src/interfaces/IV2Router02.sol`: router interface used by the contract
-- `test/SwapApp.t.sol`: Foundry integration test on an Arbitrum fork
+- `src/SwapApp.sol` — main contract (swap + add/remove liquidity)
+- `src/interfaces/IV2Router02.sol` — Uniswap V2 router interface
+- `src/interfaces/IFactory.sol` — Uniswap V2 factory interface (used to resolve the LP pair)
+- `test/SwapApp.t.sol` — Foundry integration tests on an Arbitrum fork
+- `foundry.toml` — Foundry configuration
 
 ## Requirements
 
 - [Foundry](https://book.getfoundry.sh/getting-started/installation)
-- An Arbitrum RPC URL
+- An Arbitrum One RPC URL
 
 ## Install Dependencies
 
@@ -61,27 +53,28 @@ forge build
 
 ## Run the Tests
 
-You can run the suite against an Arbitrum fork by passing your RPC directly:
+Pass your RPC directly:
 
 ```bash
 forge test -vvvv --fork-url <ARBITRUM_RPC_URL>
 ```
 
-Or by exporting an environment variable first:
+Or export it first (PowerShell):
 
-```bash
-$env:ARBITRUM_RPC_URL="<your_arbitrum_rpc>"
+```powershell
+$env:ARBITRUM_RPC_URL = "<your_arbitrum_rpc>"
 forge test -vvvv --fork-url $env:ARBITRUM_RPC_URL
 ```
 
-The current test performs a `USDT -> DAI` swap on a forked Arbitrum state and verifies that:
+The current suite covers:
 
-- the contract stores the router address correctly,
-- the user spends `USDT`,
-- the user receives `DAI`.
+- `testHasBeenDeployedCorrectly` — verifies the router address is stored after deployment.
+- `testSwapTokensCorrectly` — performs a `USDT → DAI` swap and checks that `USDT` is spent and `DAI` is received.
+- `testCanAddLiquidityCorrectly` — adds liquidity to the `USDT/DAI` pool from a `USDT`-only input.
+- `testCanRemoveLiquidityCorrectly` — adds liquidity, then burns the LP tokens and checks both sides come back to the user.
 
 ## Notes
 
-- This repository is designed for educational and testing purposes.
-- Since the test depends on forked mainnet state, results can vary if liquidity conditions or onchain state change over time.
-- A valid RPC provider is required to reproduce the real-network fork test.
+- This repository is for educational and testing purposes.
+- Because the tests depend on forked mainnet state, results can vary if liquidity or onchain state changes over time.
+- A valid RPC provider is required to reproduce the fork tests.

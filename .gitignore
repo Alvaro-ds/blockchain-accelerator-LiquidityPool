@@ -1,12 +1,7 @@
 # Foundry build artifacts
 cache/
 out/
-
-# Broadcast and script outputs
 broadcast/
-
-# Dependency installs managed locally
-dependencies/
 
 # Environment and secrets
 .env
@@ -18,6 +13,11 @@ dependencies/
 Thumbs.db
 .idea/
 .vscode/
+*.swp
+*.swo
+
+# Node (for any tooling/scripts)
+node_modules/
 
 # Logs
 *.log
